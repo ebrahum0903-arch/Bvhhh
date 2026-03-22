@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصمم البطاقات - استخراج البيانات تلقائياً</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Tajawal', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+        
+        .upload-area input {
+            display: none;
+        }
+        
+        .preview-area {
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .preview-area img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        
+        .data-form {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result-area {
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+        
+        .result-area img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+        
+        .download-btn {
+            display: inline-block;
+            width: auto;
+            padding: 10px 20px;
+            margin-top: 10px;
+            text-decoration: none;
+            background: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🇸🇩 مصمم البطاقات الاحترافي</h1>
+        <p class="subtitle">ارفع بطاقة مليانة بالمعلومات وسنستخرج البيانات تلقائياً</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <input type="file" id="fileInput" accept="image/*">
+            <div>
+                <p>📸 اضغط هنا لرفع الصورة</p>
+                <p style="font-size: 12px; color: #888;">يدعم: JPG, PNG, JPEG</p>
+            </div>
+        </div>
+        
+        <div class="preview-area" id="previewArea">
+            <img id="previewImage" src="">
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>جاري استخراج البيانات...</p>
+        </div>
+        
+        <div class="data-form" id="dataForm">
+            <div class="form-group">
+                <label>📝 الاسم الكامل:</label>
+                <input type="text" id="nameInput" placeholder="أدخل الاسم الرباعي">
+            </div>
+            <div class="form-group">
+                <label>📅 تاريخ الميلاد:</label>
+                <input type="text" id="birthInput" placeholder="مثال: 2000/01/01">
+            </div>
+            <button id="designBtn">🎨 تصميم البطاقة</button>
+        </div>
+        
+        <div class="result-area" id="resultArea">
+            <img id="resultImage" src="">
+            <a id="downloadLink" class="download-btn">📥 تحميل البطاقة</a>
+            <button onclick="location.reload()">🔄 بطاقة جديدة</button>
+        </div>
+    </div>
+    
+    <script>
+        let currentFilename = '';
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewArea = document.getElementById('previewArea');
+        const previewImage = document.getElementById('previewImage');
+        const loading = document.getElementById('loading');
+        const dataForm = document.getElementById('dataForm');
+        const nameInput = document.getElementById('nameInput');
+        const birthInput = document.getElementById('birthInput');
+        const designBtn = document.getElementById('designBtn');
+        const resultArea = document.getElementById('resultArea');
+        const resultImage = document.getElementById('resultImage');
+        const downloadLink = document.getElementById('downloadLink');
+        
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // معاينة الصورة
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewArea.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+            
+            // رفع الصورة للخادم
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            loading.style.display = 'block';
+            uploadArea.style.display = 'none';
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                loading.style.display = 'none';
+                
+                if (data.success) {
+                    currentFilename = data.filename;
+                    nameInput.value = data.extracted_data.name || '';
+                    birthInput.value = data.extracted_data.birth_date || '';
+                    dataForm.style.display = 'block';
+                } else {
+                    alert('خطأ: ' + data.error);
+                    uploadArea.style.display = 'block';
+                    previewArea.style.display = 'none';
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                alert('حدث خطأ في الاتصال بالخادم');
+                uploadArea.style.display = 'block';
+                previewArea.style.display = 'none';
+            }
+        });
+        
+        designBtn.addEventListener('click', async () => {
+            const name = nameInput.value.trim();
+            const birth = birthInput.value.trim();
+            
+            if (!name || !birth) {
+                alert('يرجى إدخال الاسم وتاريخ الميلاد');
+                return;
+            }
+            
+            loading.style.display = 'block';
+            dataForm.style.display = 'none';
+            
+            try {
+                const response = await fetch('/design', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filename: currentFilename,
+                        name: name,
+                        birth_date: birth
+                    })
+                });
+                
+                const data = await response.json();
+                
+                loading.style.display = 'none';
+                
+                if (data.success) {
+                    resultImage.src = `/download/${data.output_file}`;
+                    downloadLink.href = `/download/${data.output_file}`;
+                    resultArea.style.display = 'block';
+                } else {
+                    alert('خطأ: ' + data.error);
+                    dataForm.style.display = 'block';
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                alert('حدث خطأ في تصميم البطاقة');
+                dataForm.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
